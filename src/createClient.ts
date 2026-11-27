@@ -1,5 +1,4 @@
 import { createAuth } from './auth';
-import { createDrive } from './drive';
 
 import axios from "axios";
 import { createMutation } from './mutation';
@@ -40,7 +39,6 @@ type ClientType = {
     /**
      * @deprecated Use `fs.*` from `filesystem` instead.
      */
-    drive: ReturnType<typeof createDrive>;
     collects: (collections: { [key: string]: any }) => Promise<{ [key: string]: any }>;
 };
 
@@ -285,7 +283,6 @@ export const createClient = (baseURL: string) => {
         /**
          * @deprecated Use `fs.*` from `filesystem` instead.
          */
-        drive: createDrive(query, mutation),
         async collects(collections: { [key: string]: any }) {
             // 1. 收集所有 payload
             const payload: any = {};

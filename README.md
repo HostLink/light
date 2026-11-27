@@ -458,8 +458,6 @@ import type {
   CreateUserFields,
   QueryUserFieldsUserFields,
   RoleFields,
-  FileFields,
-  FolderFields,
   GraphQLQuery
 } from '@hostlink/light';
 ```
