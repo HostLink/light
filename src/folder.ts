@@ -1,4 +1,5 @@
 import { query, mutation } from '.';
+import { driveLocation } from './driveLocation';
 
 export type FolderFields = {
     name?: string,
@@ -38,14 +39,17 @@ export default (index: number, queryFn: typeof query = query, mutationFn: typeof
             return queryFn({ app: { drive: { __args: { index }, folders: { __args: { path }, ...fields } } } })
                 .then(resp => resp.app.drive.folders);
         },
-        create: (path: string) => {
-            return mutationFn({ lightDriveCreateFolder: { __args: { index, path } } }).then(res => res.lightDriveCreateFolder);
+        create: async (path: string) => {
+            const location = await driveLocation(queryFn, index, path);
+            return mutationFn({ lightFSCreateFolder: { __args: { location } } }).then(res => res.lightFSCreateFolder);
         },
-        delete: (path: string) => {
-            return mutationFn({ lightDriveDeleteFolder: { __args: { index, path } } }).then(res => res.lightDriveDeleteFolder);
+        delete: async (path: string) => {
+            const location = await driveLocation(queryFn, index, path);
+            return mutationFn({ lightFSDeleteFolder: { __args: { location } } }).then(res => res.lightFSDeleteFolder);
         },
-        rename: (path: string, name: string) => {
-            return mutationFn({ lightDriveRenameFolder: { __args: { index, path, name } } }).then(res => res.lightDriveRenameFolder);
+        rename: async (path: string, name: string) => {
+            const location = await driveLocation(queryFn, index, path);
+            return mutationFn({ lightFSRenameFolder: { __args: { location, newName: name } } }).then(res => res.lightFSRenameFolder);
         }
     };
 }

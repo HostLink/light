@@ -2,6 +2,7 @@ import { query, mutation } from '.';
 
 import files from './file';
 import folders from './folder';
+import { driveLocation } from './driveLocation';
 
 /**
  * @deprecated Use `fs.listFolders` / `fs.listFiles` from `filesystem` instead.
@@ -54,16 +55,19 @@ export const createDrive = (queryFn: typeof query, mutationFn: typeof mutation) 
         renameFolder: $folders.rename,
 
 
-        uploadTempFile: (file: File) => {
-            return mutationFn({
-                lightDriveUploadTempFile: {
-                    __args: { index, file },
+        uploadTempFile: async (file: File): Promise<{ name: string, path: string, size: number, mime: string }> => {
+            const location = await driveLocation(queryFn, index, 'temp');
+            const response = await mutationFn({
+                lightFSUploadTempFile: {
+                    __args: { location, file },
                     name: true,
                     path: true,
                     size: true,
-                    mime: true
+                    mimeType: true
                 }
-            }).then(res => res.lightDriveUploadTempFile) as Promise<{ name: string, path: string, size: number, mime: string }>;
+            });
+            const { name, path, size, mimeType } = response.lightFSUploadTempFile;
+            return { name, path, size, mime: mimeType };
         },
     }
 }

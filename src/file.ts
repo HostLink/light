@@ -1,4 +1,5 @@
 import { query, mutation } from '.';
+import { driveLocation } from './driveLocation';
 
 export type FileFields = {
     name?: string,
@@ -126,17 +127,24 @@ export default (index: number, queryFn: typeof query = query, mutationFn: typeof
                 return resp.app.drive.file.base64Content;
             }
         },
-        write: (path: string, content: string) => {
-            return mutationFn({ lightDriveWriteFile: { __args: { index, path, content } } }).then(res => res.lightDriveWriteFile);
+        write: async (path: string, content: string) => {
+            const location = await driveLocation(queryFn, index, path);
+            return mutationFn({ lightFSWriteFile: { __args: { location, content } } }).then(res => res.lightFSWriteFile);
         },
-        delete: (path: string) => {
-            return mutationFn({ lightDriveDeleteFile: { __args: { index, path } } }).then(res => res.lightDriveDeleteFile);
+        delete: async (path: string) => {
+            const location = await driveLocation(queryFn, index, path);
+            return mutationFn({ lightFSDeleteFile: { __args: { location } } }).then(res => res.lightFSDeleteFile);
         },
-        rename: (path: string, name: string) => {
-            return mutationFn({ lightDriveRenameFile: { __args: { index, path, name } } }).then(res => res.lightDriveRenameFile);
+        rename: async (path: string, name: string) => {
+            const location = await driveLocation(queryFn, index, path);
+            return mutationFn({ lightFSRenameFile: { __args: { location, newName: name } } }).then(res => res.lightFSRenameFile);
         },
-        move: (source: string, destination: string) => {
-            return mutationFn({ lightDriveMoveFile: { __args: { index, source, destination } } }).then(res => res.lightDriveMoveFile);
+        move: async (source: string, destination: string) => {
+            const from = await driveLocation(queryFn, index, source);
+            const root = from.slice(0, from.indexOf('://') + 3);
+            // lightFSMove appends the source filename to the destination directory.
+            const to = root + destination.replace(/^\/+/, '');
+            return mutationFn({ lightFSMove: { __args: { from, to } } }).then(res => res.lightFSMove);
         }
     };
 
