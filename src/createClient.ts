@@ -34,10 +34,11 @@ type ClientType = {
     users: ReturnType<typeof createUsers>;
     model: (name: string) => ReturnType<typeof getModel>;
     roles: ReturnType<typeof createRoles>;
+    /** @deprecated Use client.list() for queries and array methods for local transformations. */
     collect: (name: string, fields: Record<string, any>) => ReturnType<typeof createCollection> & { data_path: string };
     list: (entity: string, fields: Record<string, any>) => ReturnType<typeof createList>;
     /**
-     * @deprecated Use `fs.*` from `filesystem` instead.
+     * @deprecated For a single request, use `client.query()` with aliased selections.
      */
     collects: (collections: { [key: string]: any }) => Promise<{ [key: string]: any }>;
 };
@@ -190,7 +191,6 @@ export const createClient = (baseURL: string) => {
         const instance = createModel(name, definition.$fields, {
             mutation,
             createList: boundList,
-            createCollection: boundCollection,
         });
         instance.setDataPath(definition.getDataPath());
         return instance;
@@ -281,7 +281,7 @@ export const createClient = (baseURL: string) => {
             return l.dataPath(getModel(entity).getDataPath());
         },
         /**
-         * @deprecated Use `fs.*` from `filesystem` instead.
+         * @deprecated For a single request, use `client.query()` with aliased selections.
          */
         async collects(collections: { [key: string]: any }) {
             // 1. 收集所有 payload

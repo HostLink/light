@@ -18,6 +18,7 @@ export * as fs from './filesystem'
 
 export { default as query } from './query'
 export { default as mutation } from './mutation'
+export { GraphQLResponseError, type GraphQLErrorItem } from './GraphQLResponseError'
 
 export { default as toQuery } from './toQuery'
 

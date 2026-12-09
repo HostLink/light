@@ -1,6 +1,5 @@
 import { toQuery, mutation, type Fields, type GraphQLQuery } from ".";
 import { default as createList } from './createList';
-import { default as createCollection } from './createCollection';
 import { defu } from "defu";
 
 
@@ -19,13 +18,11 @@ export type Field = {
 type ModelContext = {
     mutation?: (query: GraphQLQuery) => Promise<any>,
     createList?: typeof createList,
-    createCollection?: typeof createCollection,
 };
 
 export default (name: string, fields: Record<string, Field> = {}, context: ModelContext = {}) => {
     const mutationFn = context.mutation || mutation;
     const createListFn = context.createList || createList;
-    const createCollectionFn = context.createCollection || createCollection;
     const _fields = fields;
     let _dataPath = "list" + name;
 
@@ -93,15 +90,11 @@ export default (name: string, fields: Record<string, Field> = {}, context: Model
             return result;
         },
         async get(filters: any, fields: Fields) {
-            // 使用 createCollection 來獲取單筆資料
-            const collection = createCollectionFn(name, toQuery(fields));
-
-            // 應用過濾器
-            for (const [key, value] of Object.entries(filters)) {
-                collection.where(key, '==', value);
-            }
-
-            return await collection.first();
+            const row = await createListFn(name, toQuery(fields))
+                .dataPath(_dataPath)
+                .filters(filters)
+                .first();
+            return row ?? undefined;
         },
         list(fields: Record<string, any>) {
             let f: Record<string, any> = fields;

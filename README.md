@@ -284,7 +284,9 @@ list
   .whereBetween('age', 18, 65)     // Between range
 ```
 
-#### createCollection - Advanced Collection Operations
+#### createCollection (deprecated)
+
+Use `createList()` or `client.list()` for new queries, then apply array methods to the fetched rows. To preserve a batch as one request, use `client.query()` with GraphQL aliases.
 
 ```typescript
 import { createCollection } from '@hostlink/light';

@@ -1,6 +1,7 @@
 import { jsonToGraphQLQuery, VariableType } from 'json-to-graphql-query';
 import { getApiClient } from './apiClient';
 import type { AxiosInstance } from 'axios';
+import { GraphQLResponseError } from './GraphQLResponseError';
 
 import { arrayHasFile, objectHasFile } from './fileUtils';
 import { GraphQLQuery } from '.';
@@ -144,11 +145,12 @@ export const createMutation = (axios: AxiosInstance) => async (q: GraphQLQuery):
         })
     }
 
-    if (resp.data.errors) {
-        throw new Error(resp.data.errors[0].message);
+    const { data, errors } = resp.data;
+    if (errors?.length) {
+        throw new GraphQLResponseError(errors, data);
     }
 
-    return resp.data.data;
+    return data;
 }
 
 export default async (q: GraphQLQuery): Promise<any> => createMutation(getApiClient().axios)(q);

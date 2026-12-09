@@ -1,5 +1,58 @@
 import { describe, expect, it, vi } from 'vitest';
 import { createClient } from './createClient';
+import { defineModel, GraphQLResponseError } from './index';
+
+it('fetches a single model row from its configured list path', async () => {
+    const client = createClient('https://example.test/graphql');
+    const name = 'ModelGetTest';
+    defineModel(name, {}).setDataPath('app.listModelGetTest');
+    const rows = [{ id: 42 }];
+    const adapter = vi.fn(async (config) => ({
+        data: { data: { app: { listModelGetTest: { data: rows } } } },
+        status: 200,
+        statusText: 'OK',
+        headers: {},
+        config,
+    }));
+    client.axios.defaults.adapter = adapter;
+
+    const model = client.model(name);
+    expect(await model.get({ id: 42 }, ['id'])).toEqual({ id: 42 });
+    const { query } = JSON.parse(adapter.mock.calls[0][0].data);
+    expect(query).toContain('app');
+    expect(query).toMatch(/listModelGetTest\s*\(filters:\s*\{id:\s*42\}\)/);
+    expect(query).toMatch(/data\s*\(limit:\s*1\)/);
+
+    rows.length = 0;
+    expect(await model.get({ id: 42 }, ['id'])).toBeUndefined();
+});
+
+describe('GraphQL response errors', () => {
+    it.each(['query', 'mutation'] as const)('preserves errors and partial data from %s', async (operation) => {
+        const client = createClient('https://example.test/graphql');
+        const data = { ping: null, status: 'ok' };
+        const errors = [
+            {
+                message: 'Permission denied',
+                locations: [{ line: 1, column: 3 }],
+                path: ['ping'],
+                extensions: { code: 'FORBIDDEN' },
+            },
+            { message: 'Another field failed', path: ['items', 0] },
+        ];
+        client.axios.defaults.adapter = async (config) => ({
+            data: { data, errors },
+            status: 200,
+            statusText: 'OK',
+            headers: {},
+            config,
+        });
+
+        const result = client[operation]({ ping: true });
+        await expect(result).rejects.toBeInstanceOf(GraphQLResponseError);
+        await expect(result).rejects.toMatchObject({ message: errors[0].message, errors, data });
+    });
+});
 
 describe('createClient instance isolation', () => {
     it('keeps query, auth, list, and model operations on their own transport', async () => {

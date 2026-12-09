@@ -896,6 +896,7 @@ Collection.prototype.splice = function (index: number, limit: number) {
     return this;
 }
 
+/** @deprecated Use createList() for queries and array methods for local transformations. */
 export default (name: string, fields: Record<string, any>, queryFn: Query = query): Collection<any> => {
     const c = new Collection(fields);
     (c as any)._queryFn = queryFn;
